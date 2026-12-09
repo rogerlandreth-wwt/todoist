@@ -7,7 +7,7 @@ import { getTitle } from '../helpers';
 
 export const Search = ({ onClose }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const { searchResults, isLoading } = useSearch(searchQuery);
+  const { searchResults, isLoading, error } = useSearch(searchQuery);
   const { projects } = useProjectsValue();
 
   const getProjectName = projectId => {
@@ -27,6 +27,7 @@ export const Search = ({ onClose }) => {
             autoFocus
             data-testid="search-input"
             className="search-input"
+            maxLength={200}
           />
           <button
             type="button"
@@ -40,19 +41,25 @@ export const Search = ({ onClose }) => {
         </div>
 
         <div className="search-results" data-testid="search-results">
-          {isLoading && (
+          {error && (
+            <div className="search-error" data-testid="search-error">
+              {error}
+            </div>
+          )}
+
+          {isLoading && !error && (
             <div className="search-loading" data-testid="search-loading">
               Loading...
             </div>
           )}
 
-          {!isLoading && searchQuery && searchResults.length === 0 && (
+          {!isLoading && !error && searchQuery && searchResults.length === 0 && (
             <div className="search-no-results" data-testid="search-no-results">
               No tasks found matching "{searchQuery}"
             </div>
           )}
 
-          {!isLoading && searchResults.length > 0 && (
+          {!isLoading && !error && searchResults.length > 0 && (
             <ul className="search-results-list" data-testid="search-results-list">
               {searchResults.map(task => (
                 <li key={task.id} className="search-result-item">
@@ -65,7 +72,7 @@ export const Search = ({ onClose }) => {
             </ul>
           )}
 
-          {!isLoading && !searchQuery && (
+          {!isLoading && !error && !searchQuery && (
             <div className="search-empty" data-testid="search-empty">
               Start typing to search tasks...
             </div>
