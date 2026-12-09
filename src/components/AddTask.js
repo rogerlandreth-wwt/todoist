@@ -19,39 +19,109 @@ export const AddTask = ({
   const [showMain, setShowMain] = useState(shouldShowMain);
   const [showProjectOverlay, setShowProjectOverlay] = useState(false);
   const [showTaskDate, setShowTaskDate] = useState(false);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const { selectedProject } = useSelectedProjectValue();
 
-  const addTask = () => {
-    const projectId = project || selectedProject;
-    let collatedDate = '';
+  const MAX_TASK_LENGTH = 500;
 
-    if (projectId === 'TODAY') {
-      collatedDate = moment().format('DD/MM/YYYY');
-    } else if (projectId === 'NEXT_7') {
-      collatedDate = moment().add(7, 'days').format('DD/MM/YYYY');
+  const validateTask = (taskText) => {
+    // Clear previous errors
+    setError('');
+
+    // Check if task is empty
+    if (!taskText || taskText.trim() === '') {
+      setError('Task description cannot be empty');
+      return false;
     }
 
-    return (
-      task &&
-      projectId &&
-      firebase
+    // Check if task is only whitespace
+    if (taskText.trim().length === 0) {
+      setError('Task description cannot be only whitespace');
+      return false;
+    }
+
+    // Check maximum length
+    if (taskText.length > MAX_TASK_LENGTH) {
+      setError(`Task description cannot exceed ${MAX_TASK_LENGTH} characters`);
+      return false;
+    }
+
+    return true;
+  };
+
+  const addTask = async () => {
+    // Prevent duplicate submissions
+    if (isLoading) {
+      return;
+    }
+
+    const projectId = project || selectedProject;
+    
+    // Validate task input
+    if (!validateTask(task)) {
+      return;
+    }
+
+    // Validate project selection
+    if (!projectId) {
+      setError('Please select a project');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      let collatedDate = '';
+
+      if (projectId === 'TODAY') {
+        collatedDate = moment().format('DD/MM/YYYY');
+      } else if (projectId === 'NEXT_7') {
+        collatedDate = moment().add(7, 'days').format('DD/MM/YYYY');
+      }
+
+      await firebase
         .firestore()
         .collection('tasks')
         .add({
           archived: false,
           projectId,
-          task,
+          task: task.trim(), // Trim whitespace before saving
           date: collatedDate || taskDate,
           userId: 'jlIFXIwyAL3tzHMtzRbw',
-        })
-        .then(() => {
-          setTask('');
-          setProject('');
-          setShowMain('');
-          setShowProjectOverlay(false);
-        })
-    );
+        });
+
+      // Success - reset form
+      setTask('');
+      setProject('');
+      setTaskDate('');
+      setShowMain(false);
+      setShowProjectOverlay(false);
+      setShowTaskDate(false);
+      setError('');
+
+      // Close quick add modal if open
+      if (showQuickAddTask && setShowQuickAddTask) {
+        setShowQuickAddTask(false);
+      }
+    } catch (err) {
+      // Handle Firebase errors
+      console.error('Error adding task:', err);
+      
+      if (err.code === 'permission-denied') {
+        setError('You do not have permission to add tasks');
+      } else if (err.code === 'unavailable') {
+        setError('Network error. Please check your connection and try again');
+      } else if (err.code === 'unauthenticated') {
+        setError('You must be logged in to add tasks');
+      } else {
+        setError('Failed to add task. Please try again');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -122,19 +192,31 @@ export const AddTask = ({
             data-testid="add-task-content"
             type="text"
             value={task}
-            onChange={(e) => setTask(e.target.value)}
+            onChange={(e) => {
+              setTask(e.target.value);
+              // Clear error when user starts typing
+              if (error) setError('');
+            }}
+            disabled={isLoading}
+            maxLength={MAX_TASK_LENGTH}
           />
+          {error && (
+            <div 
+              className="add-task__error" 
+              data-testid="add-task-error"
+              role="alert"
+            >
+              {error}
+            </div>
+          )}
           <button
             type="button"
             className="add-task__submit"
             data-testid="add-task"
-            onClick={() =>
-              showQuickAddTask
-                ? addTask() && setShowQuickAddTask(false)
-                : addTask()
-            }
+            onClick={addTask}
+            disabled={isLoading}
           >
-            Add Task
+            {isLoading ? 'Adding...' : 'Add Task'}
           </button>
           {!showQuickAddTask && (
             <span
