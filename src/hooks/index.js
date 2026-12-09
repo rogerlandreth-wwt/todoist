@@ -75,3 +75,44 @@ export const useProjects = () => {
 
   return { projects, setProjects };
 };
+
+export const useSearch = searchQuery => {
+  const [searchResults, setSearchResults] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!searchQuery || searchQuery.trim() === '') {
+      setSearchResults([]);
+      return;
+    }
+
+    setIsLoading(true);
+
+    firebase
+      .firestore()
+      .collection('tasks')
+      .where('userId', '==', 'jlIFXIwyAL3tzHMtzRbw')
+      .where('archived', '==', false)
+      .get()
+      .then(snapshot => {
+        const allTasks = snapshot.docs.map(task => ({
+          id: task.id,
+          ...task.data(),
+        }));
+
+        // Filter tasks by substring match (case-insensitive)
+        const query = searchQuery.toLowerCase();
+        const results = allTasks.filter(task =>
+          task.task.toLowerCase().includes(query)
+        );
+
+        setSearchResults(results);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        setIsLoading(false);
+      });
+  }, [searchQuery]);
+
+  return { searchResults, isLoading };
+};
