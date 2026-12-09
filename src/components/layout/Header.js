@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { FaPizzaSlice } from 'react-icons/fa';
+import { FaPizzaSlice, FaSearch } from 'react-icons/fa';
 import PropTypes from 'prop-types';
 import { AddTask } from '../AddTask';
+import { Search } from '../Search';
 
 export const Header = ({ darkMode, setDarkMode }) => {
   const [shouldShowMain, setShouldShowMain] = useState(false);
   const [showQuickAddTask, setShowQuickAddTask] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
 
   return (
     <header className="header" data-testid="header">
@@ -15,6 +17,16 @@ export const Header = ({ darkMode, setDarkMode }) => {
         </div>
         <div className="settings">
           <ul>
+            <li className="settings__search">
+              <button
+                data-testid="search-action"
+                aria-label="Search tasks"
+                type="button"
+                onClick={() => setShowSearch(true)}
+              >
+                <FaSearch />
+              </button>
+            </li>
             <li className="settings__add">
               <button
                 data-testid="quick-add-task-action"
@@ -48,6 +60,8 @@ export const Header = ({ darkMode, setDarkMode }) => {
         showQuickAddTask={showQuickAddTask}
         setShowQuickAddTask={setShowQuickAddTask}
       />
+
+      {showSearch && <Search onClose={() => setShowSearch(false)} />}
     </header>
   );
 };
