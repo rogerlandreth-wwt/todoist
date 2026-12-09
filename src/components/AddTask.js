@@ -19,11 +19,44 @@ export const AddTask = ({
   const [showMain, setShowMain] = useState(shouldShowMain);
   const [showProjectOverlay, setShowProjectOverlay] = useState(false);
   const [showTaskDate, setShowTaskDate] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedProject } = useSelectedProjectValue();
 
+  const validateTask = (taskText) => {
+    if (!taskText || taskText.trim() === '') {
+      return 'Task description cannot be empty';
+    }
+    if (taskText.trim().length < 3) {
+      return 'Task description must be at least 3 characters';
+    }
+    if (taskText.length > 500) {
+      return 'Task description cannot exceed 500 characters';
+    }
+    return null;
+  };
+
   const addTask = () => {
     const projectId = project || selectedProject;
+    const trimmedTask = task.trim();
+    
+    // Clear previous errors
+    setError('');
+    
+    // Validate task input
+    const validationError = validateTask(task);
+    if (validationError) {
+      setError(validationError);
+      return Promise.resolve(false);
+    }
+
+    // Validate project selection
+    if (!projectId) {
+      setError('Please select a project');
+      return Promise.resolve(false);
+    }
+
     let collatedDate = '';
 
     if (projectId === 'TODAY') {
@@ -32,26 +65,39 @@ export const AddTask = ({
       collatedDate = moment().add(7, 'days').format('DD/MM/YYYY');
     }
 
-    return (
-      task &&
-      projectId &&
-      firebase
-        .firestore()
-        .collection('tasks')
-        .add({
-          archived: false,
-          projectId,
-          task,
-          date: collatedDate || taskDate,
-          userId: 'jlIFXIwyAL3tzHMtzRbw',
-        })
-        .then(() => {
-          setTask('');
-          setProject('');
-          setShowMain('');
-          setShowProjectOverlay(false);
-        })
-    );
+    setIsSubmitting(true);
+
+    return firebase
+      .firestore()
+      .collection('tasks')
+      .add({
+        archived: false,
+        projectId,
+        task: trimmedTask,
+        date: collatedDate || taskDate,
+        userId: 'jlIFXIwyAL3tzHMtzRbw',
+      })
+      .then(() => {
+        setTask('');
+        setProject('');
+        setShowMain('');
+        setShowProjectOverlay(false);
+        setError('');
+        setIsSubmitting(false);
+        return true;
+      })
+      .catch((err) => {
+        setIsSubmitting(false);
+        if (err.code === 'permission-denied') {
+          setError('Permission denied. Please check your access rights.');
+        } else if (err.code === 'unavailable') {
+          setError('Network error. Please check your connection and try again.');
+        } else {
+          setError('Failed to add task. Please try again.');
+        }
+        console.error('Error adding task:', err);
+        return false;
+      });
   };
 
   return (
@@ -122,19 +168,34 @@ export const AddTask = ({
             data-testid="add-task-content"
             type="text"
             value={task}
-            onChange={(e) => setTask(e.target.value)}
+            onChange={(e) => {
+              setTask(e.target.value);
+              if (error) setError(''); // Clear error on input change
+            }}
+            maxLength={500}
+            placeholder="e.g., Buy groceries"
           />
+          {error && (
+            <div className="add-task__error" data-testid="add-task-error">
+              {error}
+            </div>
+          )}
           <button
             type="button"
             className="add-task__submit"
             data-testid="add-task"
-            onClick={() =>
-              showQuickAddTask
-                ? addTask() && setShowQuickAddTask(false)
-                : addTask()
-            }
+            onClick={() => {
+              if (showQuickAddTask) {
+                addTask().then((success) => {
+                  if (success) setShowQuickAddTask(false);
+                });
+              } else {
+                addTask();
+              }
+            }}
+            disabled={isSubmitting}
           >
-            Add Task
+            {isSubmitting ? 'Adding...' : 'Add Task'}
           </button>
           {!showQuickAddTask && (
             <span

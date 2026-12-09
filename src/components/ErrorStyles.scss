@@ -1,0 +1,80 @@
+// Error message styles for validation and API errors
+
+.add-task__error,
+.add-project__error,
+.checkbox-error,
+.search-error {
+  color: #d32f2f;
+  font-size: 12px;
+  margin-top: 5px;
+  padding: 8px 12px;
+  background-color: #ffebee;
+  border-left: 3px solid #d32f2f;
+  border-radius: 3px;
+  animation: slideIn 0.3s ease-out;
+}
+
+.add-task__error {
+  margin-bottom: 10px;
+}
+
+.add-project__error {
+  margin-bottom: 10px;
+}
+
+.checkbox-error {
+  position: absolute;
+  margin-top: 5px;
+  z-index: 10;
+  white-space: nowrap;
+}
+
+.search-error {
+  padding: 15px;
+  text-align: center;
+}
+
+// Loading states
+.add-task__submit:disabled,
+.add-project__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+// Animation for error messages
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Input validation states
+input.error {
+  border-color: #d32f2f;
+}
+
+input:focus {
+  outline: none;
+  border-color: #1976d2;
+}
+
+// Character counter (optional enhancement)
+.character-counter {
+  font-size: 11px;
+  color: #666;
+  text-align: right;
+  margin-top: 3px;
+}
+
+.character-counter.warning {
+  color: #ff9800;
+}
+
+.character-counter.error {
+  color: #d32f2f;
+}
