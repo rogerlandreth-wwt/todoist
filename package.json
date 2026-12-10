@@ -13,8 +13,10 @@
     "react-scripts": "3.4.1"
   },
   "devDependencies": {
+    "@cypress/webpack-dev-server": "^1.8.4",
     "@testing-library/react": "^10.3.0",
     "babel-eslint": "^10.1.0",
+    "cypress": "^13.6.0",
     "eslint": "^7.2.0",
     "eslint-config-airbnb": "^18.2.0",
     "eslint-config-prettier": "^6.11.0",
@@ -29,6 +31,9 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test --watchAll",
+    "cypress:open": "cypress open",
+    "cypress:run": "cypress run",
+    "test:e2e": "cypress run",
     "eject": "react-scripts eject"
   },
   "jest": {
